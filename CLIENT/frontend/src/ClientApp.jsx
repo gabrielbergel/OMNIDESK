@@ -97,8 +97,7 @@ const StatCard = ({ title, value, icon: Icon, colorClass, isDark }) => {
 const ClientDashboard = ({ onViewCreate, onViewTicket, isDark }) => {
   const theme = getThemeClasses(isDark);
   
-  // Dados Mockados Simulando o Banco de Dados
-  // Em um app real, isso viria de um useEffect com fetch('/api/my-tickets')
+  // Dados Mockados para Exibição
   const recentTickets = [
     { 
         id: 'T-1001', 
@@ -121,8 +120,8 @@ const ClientDashboard = ({ onViewCreate, onViewTicket, isDark }) => {
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-6 flex flex-col h-full overflow-hidden">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 shrink-0">
         <div>
           <h2 className={`text-2xl font-bold font-title ${theme.textPrimary} tracking-tight`}>MEU PAINEL</h2>
           <p className={`${theme.textSecondary} text-sm font-body tracking-tight`}>Bem-vindo ao suporte inteligente.</p>
@@ -135,17 +134,17 @@ const ClientDashboard = ({ onViewCreate, onViewTicket, isDark }) => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
         <StatCard isDark={isDark} title="Chamados Abertos" value="1" icon={AlertCircle} colorClass="text-purple-500" />
         <StatCard isDark={isDark} title="Resolvidos (Mês)" value="4" icon={CheckCircle2} colorClass="text-green-500" />
         <StatCard isDark={isDark} title="Total Histórico" value="12" icon={History} colorClass="text-blue-500" />
       </div>
 
-      <div className={`mt-8 ${theme.cardBg} border rounded-lg overflow-hidden`}>
-        <div className={`p-4 border-b ${theme.divider} flex justify-between items-center`}>
+      <div className={`mt-4 flex-1 min-h-0 ${theme.cardBg} border rounded-lg overflow-hidden flex flex-col`}>
+        <div className={`p-4 border-b ${theme.divider} flex justify-between items-center shrink-0`}>
             <h3 className={`font-bold font-title text-sm uppercase tracking-wide ${theme.textPrimary}`}>Histórico Recente</h3>
         </div>
-        <div className="divide-y divide-zinc-800">
+        <div className="divide-y divide-zinc-800 overflow-y-auto">
             {recentTickets.map(ticket => (
                 <div 
                     key={ticket.id} 
@@ -184,7 +183,7 @@ const CreateTicket = ({ onBack, onSubmit, isLoading, isDark }) => {
 
     return (
         <div className="h-full flex flex-col pt-4 animate-in slide-in-from-right-8 duration-500">
-             <div className="flex items-center gap-4 mb-6 shrink-0">
+             <div className="flex items-center gap-4 mb-4 shrink-0">
                 <button onClick={onBack} className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors flex items-center gap-1 text-sm font-body font-medium`}>
                     <ArrowLeft size={18} /> Voltar
                 </button>
@@ -192,25 +191,28 @@ const CreateTicket = ({ onBack, onSubmit, isLoading, isDark }) => {
                 <h2 className={`text-xl font-bold font-title ${theme.textPrimary} uppercase`}>Novo Chamado</h2>
             </div>
 
-            {/* CORREÇÃO: overflow-auto aqui para permitir rolagem se a tela for pequena */}
-            <div className={`flex-1 flex flex-col gap-6 ${theme.cardBg} border rounded-lg p-6 relative overflow-auto`}>
-                <div className="shrink-0">
-                    <label className={`block text-xs font-bold uppercase tracking-wider ${theme.textSecondary} mb-2`}>
+            {/* CORREÇÃO: Container flexível que não exige scroll na página toda */}
+            <div className={`flex-1 flex flex-col gap-4 ${theme.cardBg} border rounded-lg p-6 overflow-hidden`}>
+                
+                {/* Área do Texto - Cresce para ocupar o espaço (flex-1) */}
+                <div className="flex-1 flex flex-col min-h-0">
+                    <label className={`block text-xs font-bold uppercase tracking-wider ${theme.textSecondary} mb-2 shrink-0`}>
                         Descreva seu problema
                     </label>
                     <textarea 
-                        className={`w-full h-64 ${theme.inputBg} ${theme.textPrimary} p-4 rounded-lg outline-none font-body text-lg resize-none placeholder:text-zinc-600 transition-all focus:ring-1 focus:ring-purple-500/50`}
+                        className={`flex-1 w-full ${theme.inputBg} ${theme.textPrimary} p-4 rounded-lg outline-none font-body text-lg resize-none placeholder:text-zinc-600 transition-all focus:ring-1 focus:ring-purple-500/50`}
                         placeholder="Ex: Não consigo acessar a pasta de rede X, aparece erro de permissão..."
                         value={desc}
                         onChange={(e) => setDesc(e.target.value)}
                         autoFocus
                         disabled={isLoading}
                     />
-                    <div className="flex justify-between mt-2 px-1">
+                    <div className="flex justify-between mt-2 px-1 shrink-0">
                         <span className={`text-xs ${theme.textSecondary}`}>{desc.length} caracteres</span>
                     </div>
                 </div>
 
+                {/* Área de Informação - Tamanho Fixo */}
                 <div className={`p-4 rounded-lg flex gap-3 shrink-0 ${isDark ? 'bg-purple-900/10 border border-purple-500/20' : 'bg-purple-50 border border-purple-200'}`}>
                     <Bot className={theme.textAccent} size={20} />
                     <p className={`text-sm ${theme.textSecondary} font-body`}>
@@ -218,8 +220,8 @@ const CreateTicket = ({ onBack, onSubmit, isLoading, isDark }) => {
                     </p>
                 </div>
 
-                {/* BOTÃO CORRIGIDO E SEMPRE VISÍVEL NO FINAL */}
-                <div className="mt-auto pt-6 flex justify-end shrink-0 pb-2">
+                {/* Botão de Envio - Sempre visível no final */}
+                <div className="shrink-0 pt-2 flex justify-end">
                     <button 
                         onClick={handleSubmit}
                         disabled={!desc.trim() || isLoading}
@@ -258,9 +260,9 @@ const TicketResult = ({ ticket, onBack, onFeedback, isDark }) => {
                 </h2>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0 pb-6 overflow-auto lg:overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0 pb-6 overflow-hidden">
                 {/* Detalhes do Problema (Esq) */}
-                <div className={`${theme.cardBg} border rounded-lg p-6 h-fit space-y-6 lg:overflow-auto`}>
+                <div className={`${theme.cardBg} border rounded-lg p-6 h-fit space-y-6 shrink-0 lg:overflow-y-auto max-h-full`}>
                     <div>
                         <h3 className={`text-[10px] uppercase tracking-wider ${theme.textSecondary} font-title font-bold mb-4`}>Relato do Problema</h3>
                         <div className={`p-4 rounded-lg ${isDark ? 'bg-black/20' : 'bg-slate-50'} border ${theme.divider}`}>
@@ -280,8 +282,8 @@ const TicketResult = ({ ticket, onBack, onFeedback, isDark }) => {
                     </div>
                 </div>
 
-                {/* Resposta IA (Dir) */}
-                <div className={`lg:col-span-2 space-y-6 flex flex-col h-full lg:overflow-auto pr-1`}>
+                {/* Resposta IA (Dir) - Com Scroll interno */}
+                <div className={`lg:col-span-2 space-y-6 flex flex-col h-full overflow-y-auto pr-2 pb-2`}>
                     <div className={`${theme.cardBg} border rounded-lg p-6 shadow-sm shrink-0`}>
                         <div className="flex items-center gap-3 mb-4">
                             <div className="w-8 h-8 rounded bg-purple-600 flex items-center justify-center shadow-lg shadow-purple-900/40">
