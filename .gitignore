@@ -1,0 +1,21 @@
+Ignorar dependências do Node (React)
+
+node_modules/
+dist/
+build/
+.DS_Store
+
+Ignorar dependências do Python
+
+venv/
+pycache/
+*.pyc
+
+Ignorar Variáveis de Ambiente (Segurança!)
+
+.env
+.env.local
+
+Logs
+
+*.log

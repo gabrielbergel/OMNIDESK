@@ -8,19 +8,17 @@ from dotenv import load_dotenv
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
-# --- CONFIGURAÇÃO ---
 load_dotenv()
 app = Flask(__name__)
-CORS(app) # Permite que o React (porta 5173) converse com o Python (porta 5000)
+CORS(app) 
 
-# Caminhos
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, 'db', 'knowledge_base.db')
 EMBEDDINGS_PATH = os.path.join(BASE_DIR, 'db', 'embeddings.npy')
 MODEL_NAME = 'bert-base-multilingual-cased'
 TOP_K = 3
 
-# Configura Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 
 # --- CARREGAMENTO DE RECURSOS (Global) ---
@@ -37,8 +35,6 @@ except Exception as e:
     print(f"❌ Erro ao carregar modelos: {e}")
     model = None
     embeddings = None
-
-# --- FUNÇÕES AUXILIARES ---
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -64,16 +60,14 @@ def get_rag_data(query):
     query_embedding = model.encode([query])
     similarities = cosine_similarity(query_embedding, embeddings)[0]
     
-    # Pega os Top K índices
     top_indices = np.argsort(similarities)[-TOP_K:][::-1]
     
     conn = get_db_connection()
     results = []
     
     for idx in top_indices:
-        db_id = int(idx + 1) # Assumindo que IDs no banco começam em 1 e são sequenciais ao índice
-        # Nota: Em produção, seria melhor buscar pelo ID real mapeado, mas para este dataset sequencial funciona
-        
+        db_id = int(idx + 1) 
+
         record = conn.execute("SELECT * FROM solutions WHERE id = ?", (db_id,)).fetchone()
         
         if record:
@@ -106,7 +100,7 @@ def generate_gemini_response(query, context_items):
     PROBLEMA ATUAL DO USUÁRIO:
     {query}
     
-    Dê a melhor solução baseada no contexto acima.
+    Dê a melhor solução baseada no contexto acima. Se não houver solução ou estiver fora do contexto, diga que precisa investigar mais.
     """
     
     try:
@@ -116,7 +110,6 @@ def generate_gemini_response(query, context_items):
     except Exception as e:
         return f"Desculpe, a IA está indisponível no momento. Erro: {e}"
 
-# --- ROTAS DA API ---
 
 @app.route('/api/analyze', methods=['POST'])
 def analyze_ticket():
@@ -128,16 +121,13 @@ def analyze_ticket():
 
     print(f"📩 Recebido chamado: {description[:50]}...")
     
-    # 1. RAG Search
     sources = get_rag_data(description)
     
-    # 2. Gemini Generation
     ai_response = generate_gemini_response(description, sources)
     
-    # 3. Retorno para o React
     return jsonify({
         "ai_response": ai_response,
-        "sources": sources # Enviamos as fontes para mostrar "Top Soluções Encontradas"
+        "sources": sources 
     })
 
 @app.route('/api/feedback', methods=['POST'])
@@ -152,5 +142,5 @@ def feedback():
         return jsonify({"success": False}), 500
 
 if __name__ == '__main__':
-    # Roda o servidor na porta 5000
+
     app.run(port=5000, debug=True)

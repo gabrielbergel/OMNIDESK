@@ -10,19 +10,15 @@ from dotenv import load_dotenv
 
 # --- CONFIGURAÇÃO INICIAL ---
 st.set_page_config(page_title="Suporte TI Inteligente", layout="wide")
-load_dotenv() # Carrega a chave do arquivo .env
+load_dotenv()
 
-# Caminhos
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, 'db', 'knowledge_base.db')
 EMBEDDINGS_PATH = os.path.join(BASE_DIR, 'db', 'embeddings.npy')
 MODEL_NAME = 'bert-base-multilingual-cased'
 TOP_K = 5
 
-# Configura Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-
-# --- FUNÇÕES DE BACKEND (CACHED) ---
 
 @st.cache_resource
 def load_resources():
@@ -85,7 +81,7 @@ def get_rag_data(query, model, all_embeddings):
     conn.close()
     
     results.sort(key=lambda x: x['ranking_final'], reverse=True)
-    return results[:3] # Retorna TOP 3
+    return results[:3]
 
 def generate_ai_response(query, context_items):
     """Gera a resposta usando o Gemini."""
@@ -109,25 +105,20 @@ def generate_ai_response(query, context_items):
     except Exception as e:
         return f"Erro na IA: {e}"
 
-# --- FRONTEND (INTERFACE) ---
-
 st.title("🤖 Assistente de Suporte TI")
 st.markdown("---")
 
-# Carregamento
 model, embeddings = load_resources()
 
 if not model:
     st.error("Erro crítico: Banco de dados não encontrado. Rode 'init_db.py' primeiro.")
     st.stop()
 
-# 1. ÁREA DE INPUT
 col_input, col_img = st.columns([2, 1])
 with col_input:
     user_query = st.text_area("Descreva o problema:", height=100, placeholder="Ex: Impressora piscando luz laranja...")
     btn_buscar = st.button("🔍 Buscar Solução", type="primary")
 
-# Lógica de Busca
 if "last_query" not in st.session_state:
     st.session_state["last_query"] = ""
 if "rag_results" not in st.session_state:
@@ -137,50 +128,40 @@ if "ai_response" not in st.session_state:
 
 if btn_buscar and user_query:
     with st.spinner("Analisando base de conhecimento e consultando IA..."):
-        # Busca Backend
         results = get_rag_data(user_query, model, embeddings)
         st.session_state["rag_results"] = results
         
-        # Geração IA
         ai_response = generate_ai_response(user_query, results)
         st.session_state["ai_response"] = ai_response
         st.session_state["last_query"] = user_query
 
-# Exibição dos Resultados
 if st.session_state["rag_results"]:
     
-    # 2. ÁREA DA RESPOSTA IA (Destaque)
     st.markdown("### 💡 Solução Sugerida pela IA")
     st.info(st.session_state["ai_response"])
     
     st.markdown("---")
     
-    # 3. ÁREA DAS FONTES + FEEDBACK
     st.markdown("### 📚 Fontes Consultadas (Ranking)")
     st.caption("A IA baseou a resposta nestes chamados anteriores. Vote no melhor para ensinar o sistema.")
     
-    cols = st.columns(3) # Cria 3 colunas para os cards
+    cols = st.columns(3)
     
     for i, item in enumerate(st.session_state["rag_results"]):
         with cols[i]:
             with st.container(border=True):
-                # Cabeçalho do Card
                 st.markdown(f"**Fonte #{i+1}** (ID: {item['id']})")
                 st.progress(float(item['similarity']), text=f"Similaridade: {item['similarity']:.1%}")
                 
-                # Detalhes
                 with st.expander("Ver Detalhes", expanded=True):
                     st.markdown(f"**Problema:** {item['problem'][:100]}...")
                     st.markdown(f"**Solução:** {item['solution'][:100]}...")
                     st.caption(f"Score Atual: {item['score']}")
                 
-                # Botão de Like (Feedback)
-                # Usamos uma chave única para o botão
                 btn_key = f"btn_{item['id']}_{st.session_state['last_query']}"
                 
                 if st.button(f"👍 Útil (+1)", key=btn_key, use_container_width=True):
                     if update_score(item['id']):
                         st.toast(f"Obrigado! O ID {item['id']} ganhou relevancia.", icon="✅")
-                        # Atualiza o score visualmente na tela sem recarregar tudo
                         item['score'] += 1
                         st.rerun()
